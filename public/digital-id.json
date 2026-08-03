@@ -1,0 +1,20 @@
+Exit code: 0
+Wall time: 0.2 seconds
+Output:
+{
+  "type": "digital-id",
+  "version": "1.0",
+  "name": "à¹à¸«à¸¥à¸¡ à¸šà¸¸à¸à¸§à¸£à¸£à¸“",
+  "name_en": "LAEM BUNWAN",
+  "title": "à¸¥à¹ˆà¸²à¸¡à¸ à¸²à¸©à¸²à¸ˆà¸µà¸™",
+  "phone": {
+    "international": "+66909080043",
+    "thailand": "0909080043"
+  },
+  "email": "noah080391@gmail.com",
+  "line_id": "new198577",
+  "profile_url": "https://narin-digital-card.koopy007.chatgpt.site/",
+  "qr_target": "https://narin-digital-card.koopy007.chatgpt.site/",
+  "updated": "2026-08-03"
+}
+
