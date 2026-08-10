@@ -27,6 +27,8 @@ type CardData = {
 };
 
 type QrType = "url" | "text" | "wifi" | "email" | "phone" | "sms" | "vcard";
+type QrError = "L" | "M" | "Q" | "H";
+type QrSize = 512 | 1024 | 2048;
 
 type SavedQr = {
   id: string;
@@ -35,6 +37,8 @@ type SavedQr = {
   value: string;
   fg: string;
   bg: string;
+  error?: QrError;
+  size?: QrSize;
 };
 
 const DEFAULT_CARD: CardData = {
@@ -119,6 +123,8 @@ export default function Home() {
   const [smsMessage, setSmsMessage] = useState("");
   const [fg, setFg] = useState("#10163b");
   const [bg, setBg] = useState("#ffffff");
+  const [qrError, setQrError] = useState<QrError>("H");
+  const [qrSize, setQrSize] = useState<QrSize>(1024);
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [qrSvg, setQrSvg] = useState("");
   const [savedQrs, setSavedQrs] = useState<SavedQr[]>([]);
@@ -145,8 +151,8 @@ export default function Home() {
     let active = true;
     const value = encodedQr.trim() || " ";
     Promise.all([
-      QRCode.toDataURL(value, { width: 720, margin: 2, errorCorrectionLevel: "H", color: { dark: fg, light: bg } }),
-      QRCode.toString(value, { type: "svg", margin: 2, errorCorrectionLevel: "H", color: { dark: fg, light: bg } }),
+      QRCode.toDataURL(value, { width: qrSize, margin: 4, errorCorrectionLevel: qrError, color: { dark: fg, light: bg } }),
+      QRCode.toString(value, { type: "svg", margin: 4, errorCorrectionLevel: qrError, color: { dark: fg, light: bg } }),
     ]).then(([data, svg]) => {
       if (!active) return;
       setQrDataUrl(data);
@@ -157,7 +163,7 @@ export default function Home() {
       setQrSvg("");
     });
     return () => { active = false; };
-  }, [encodedQr, fg, bg]);
+  }, [encodedQr, fg, bg, qrError, qrSize]);
 
   function update<K extends keyof CardData>(key: K, value: CardData[K]) {
     setCard((prev) => ({ ...prev, [key]: value }));
@@ -207,6 +213,8 @@ export default function Home() {
       value: encodedQr,
       fg,
       bg,
+      error: qrError,
+      size: qrSize,
     };
     const next = [item, ...savedQrs];
     setSavedQrs(next);
@@ -224,6 +232,8 @@ export default function Home() {
     setQrValue(item.value);
     setFg(item.fg);
     setBg(item.bg);
+    setQrError(item.error ?? "H");
+    setQrSize(item.size ?? 1024);
     setTab("qr");
   }
 
@@ -231,13 +241,13 @@ export default function Home() {
     if (!qrDataUrl) return;
     const a = document.createElement("a");
     a.href = qrDataUrl;
-    a.download = "noah-qr.png";
+    a.download = `noah-qr-${qrSize}px.png`;
     a.click();
   }
 
   function downloadSvg() {
     if (!qrSvg) return;
-    downloadBlob(qrSvg, "noah-qr.svg", "image/svg+xml");
+    downloadBlob(qrSvg, "noah-qr-print.svg", "image/svg+xml");
   }
 
   const socials = [
@@ -345,12 +355,18 @@ export default function Home() {
             {qrType === "wifi" && <div className="wifi-grid"><label><span>Wi-Fi Name (SSID)</span><input value={wifiSsid} onChange={(e) => setWifiSsid(e.target.value)} /></label><label><span>Password</span><input value={wifiPass} onChange={(e) => setWifiPass(e.target.value)} /></label><label><span>Security</span><select value={wifiEnc} onChange={(e) => setWifiEnc(e.target.value)}><option>WPA</option><option>WEP</option><option>nopass</option></select></label></div>}
             {qrType === "vcard" && <div className="notice-box">QR นี้จะเก็บข้อมูล vCard จากนามบัตรปัจจุบันโดยตรง เมื่อสแกนสามารถเพิ่ม Contact ได้ทันที</div>}
 
-            <div className="color-grid"><label><span>สี QR</span><input type="color" value={fg} onChange={(e) => setFg(e.target.value)} /></label><label><span>พื้นหลัง</span><input type="color" value={bg} onChange={(e) => setBg(e.target.value)} /></label></div>
-            <div className="row-actions wrap"><button onClick={saveQr}>บันทึก QR</button><button className="ghost" onClick={() => navigator.clipboard.writeText(encodedQr)}>คัดลอกข้อมูล</button><button className="ghost" onClick={() => { setQrValue(""); setWifiSsid(""); setWifiPass(""); setSmsMessage(""); }}>รีเซ็ต</button></div>
+            <div className="color-grid">
+              <label><span>สี QR</span><input type="color" value={fg} onChange={(e) => setFg(e.target.value)} /></label>
+              <label><span>พื้นหลัง</span><input type="color" value={bg} onChange={(e) => setBg(e.target.value)} /></label>
+              <label><span>Error Correction</span><select value={qrError} onChange={(e) => setQrError(e.target.value as QrError)}><option value="L">L — 7%</option><option value="M">M — 15%</option><option value="Q">Q — 25%</option><option value="H">H — 30% (แนะนำ)</option></select></label>
+              <label><span>ขนาด PNG</span><select value={qrSize} onChange={(e) => setQrSize(Number(e.target.value) as QrSize)}><option value={512}>512 × 512 px</option><option value={1024}>1024 × 1024 px</option><option value={2048}>2048 × 2048 px</option></select></label>
+            </div>
+            <div className="notice-box">Print-safe: ใช้ Quiet Zone 4 modules อัตโนมัติ • SVG เหมาะสำหรับงานพิมพ์ • H เหมาะเมื่อ QR มีโลโก้หรือมีโอกาสถูกบังบางส่วน</div>
+            <div className="row-actions wrap"><button onClick={saveQr}>บันทึก QR</button><button className="ghost" onClick={() => navigator.clipboard.writeText(encodedQr)}>คัดลอกข้อมูล</button><button className="ghost" onClick={() => { setQrValue(""); setWifiSsid(""); setWifiPass(""); setSmsMessage(""); setQrError("H"); setQrSize(1024); }}>รีเซ็ต</button></div>
           </div>
 
           <div className="qr-preview-panel">
-            <div className="qr-card"><span className="kicker">LIVE PREVIEW</span><div className="qr-image-wrap">{qrDataUrl && <img src={qrDataUrl} alt="Generated QR Code" />}</div><strong>{qrType.toUpperCase()} QR CODE</strong><p>สร้างในเบราว์เซอร์ของคุณ ไม่ส่งข้อมูลไปยังบริการภายนอก</p><div className="row-actions center"><button onClick={downloadPng}>ดาวน์โหลด PNG</button><button className="ghost" onClick={downloadSvg}>ดาวน์โหลด SVG</button></div></div>
+            <div className="qr-card"><span className="kicker">LIVE PREVIEW</span><div className="qr-image-wrap">{qrDataUrl && <img src={qrDataUrl} alt="Generated QR Code" />}</div><strong>{qrType.toUpperCase()} QR CODE</strong><p>Quiet Zone 4 • Error {qrError} • PNG {qrSize}px • สร้างในเบราว์เซอร์ของคุณ ไม่ส่งข้อมูลไปยังบริการภายนอก</p><div className="row-actions center"><button onClick={downloadPng}>ดาวน์โหลด PNG</button><button className="ghost" onClick={downloadSvg}>ดาวน์โหลด SVG</button></div></div>
           </div>
         </section>
       )}
